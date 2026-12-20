@@ -1,0 +1,17 @@
+{
+  "name": "tv-shelf",
+  "private": true,
+  "type": "module",
+  "description": "Claude artifacts as small apps on an LG webOS TV",
+  "scripts": {
+    "add": "node scripts/add-app.mjs",
+    "build": "node scripts/build.mjs",
+    "preview": "node scripts/build.mjs && node scripts/serve.mjs",
+    "package:webos": "node scripts/package-webos.mjs"
+  },
+  "devDependencies": {
+    "@webos-tools/cli": "3.2.6",
+    "esbuild": "0.28.2",
+    "qrcode-generator": "2.0.4"
+  }
+}

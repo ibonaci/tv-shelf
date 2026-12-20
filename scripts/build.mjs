@@ -1,0 +1,88 @@
+// Builds the static site in dist/: the shelf launcher plus every app in apps.json,
+// with each app's CSS and JS lowered so it runs in the older Chromium of LG webOS TVs.
+import { build, transform } from "esbuild";
+import { cp, mkdir, readFile, readdir, rm, writeFile } from "node:fs/promises";
+import { existsSync } from "node:fs";
+import { join } from "node:path";
+import { lowerLightDark } from "./light-dark.mjs";
+
+// webOS 5 (2020 TVs) ships Chromium 68; newer TVs have newer engines.
+export const TARGET = "chrome68";
+const root = new URL("..", import.meta.url).pathname;
+const dist = join(root, "dist");
+const stamp = Date.now().toString(36);
+
+const manifest = JSON.parse(await readFile(join(root, "apps.json"), "utf8"));
+const ids = new Set();
+for (const a of manifest.apps) {
+  if (!/^[a-z0-9][a-z0-9-]*$/.test(a.id)) throw new Error(`Bad app id "${a.id}": use lowercase letters, digits and dashes`);
+  if (ids.has(a.id)) throw new Error(`Duplicate app id "${a.id}"`);
+  if (!a.title) throw new Error(`App "${a.id}" needs a title`);
+  if (!existsSync(join(root, "apps", a.id, "index.html"))) throw new Error(`apps/${a.id}/index.html is missing`);
+  ids.add(a.id);
+}
+
+await rm(dist, { recursive: true, force: true });
+await mkdir(join(dist, "apps"), { recursive: true });
+
+await build({
+  entryPoints: [join(root, "shelf/shelf.js"), join(root, "shelf/tv-nav.js")],
+  bundle: true,
+  format: "iife",
+  target: TARGET,
+  minify: true,
+  outdir: dist,
+  logLevel: "warning",
+});
+const css = await transform(await readFile(join(root, "shelf/shelf.css"), "utf8"), { loader: "css", target: TARGET, minify: true });
+await writeFile(join(dist, "shelf.css"), css.code);
+const shelfHtml = (await readFile(join(root, "shelf/index.html"), "utf8")).replaceAll("__BUILD__", stamp);
+await writeFile(join(dist, "index.html"), shelfHtml);
+await writeFile(join(dist, "apps.json"), JSON.stringify({ built: new Date().toISOString(), apps: manifest.apps }));
+await writeFile(join(dist, ".nojekyll"), "");
+
+const NAV = '<script src="../../tv-nav.js" defer></script>';
+
+async function lowerHtml(html, id) {
+  let out = "";
+  let last = 0;
+  const re = /<(style|script)\b([^>]*)>([\s\S]*?)<\/\1>/gi;
+  for (const m of html.matchAll(re)) {
+    const [whole, tag, attrs, body] = m;
+    out += html.slice(last, m.index);
+    last = m.index + whole.length;
+    if (tag.toLowerCase() === "style") {
+      const r = await transform(lowerLightDark(body), { loader: "css", target: TARGET });
+      out += `<style${attrs}>${r.code}</style>`;
+      continue;
+    }
+    const type = (/\btype\s*=\s*["']?([^"'\s>]+)/i.exec(attrs) || [])[1] || "";
+    const isJs = !/\bsrc\s*=/i.test(attrs) && (type === "" || /^(text\/javascript|module|application\/javascript)$/i.test(type));
+    if (!isJs || !body.trim()) {
+      out += whole;
+      continue;
+    }
+    try {
+      const r = await transform(body, { loader: "js", target: TARGET, format: type === "module" ? "esm" : undefined });
+      out += `<script${attrs}>${r.code.replace(/<\/script/gi, "<\\/script")}</script>`;
+    } catch (e) {
+      throw new Error(`apps/${id}: a <script> could not be lowered for the TV: ${e.message}`);
+    }
+  }
+  out += html.slice(last);
+  if (!out.includes(NAV)) out = /<\/head>/i.test(out) ? out.replace(/<\/head>/i, `${NAV}\n</head>`) : NAV + out;
+  return out;
+}
+
+for (const a of manifest.apps) {
+  const src = join(root, "apps", a.id);
+  const dst = join(dist, "apps", a.id);
+  await cp(src, dst, { recursive: true });
+  for (const f of await readdir(dst, { recursive: true })) {
+    if (!f.endsWith(".html")) continue;
+    const p = join(dst, f);
+    await writeFile(p, await lowerHtml(await readFile(p, "utf8"), a.id));
+  }
+}
+
+console.log(`Built ${manifest.apps.length} app(s) into dist/ (build ${stamp}, target ${TARGET}).`);

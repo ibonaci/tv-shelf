@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>TV Shelf</title>
+<style>
+html{background:#0d1220;color:#eef1f8;font:1.6vw/1.4 system-ui,sans-serif}
+body{margin:0;height:100vh;display:flex;align-items:center;justify-content:center;text-align:center}
+p{max-width:60vw}small{color:#a3acc2}
+</style>
+</head>
+<body>
+<p id="msg">Opening your shelf…<br><small>__SHELF_URL__</small></p>
+<script>
+// The app on the TV is a thin wrapper: everything lives on the hosted shelf,
+// so new apps show up without reinstalling anything.
+var SHELF_URL = "__SHELF_URL__";
+function go() {
+  var x = new XMLHttpRequest();
+  x.open("GET", SHELF_URL + "apps.json?t=" + Date.now());
+  x.timeout = 8000;
+  x.onload = function () {
+    if (x.status === 200) location.replace(SHELF_URL);
+    else fail();
+  };
+  x.onerror = x.ontimeout = fail;
+  x.send();
+}
+function fail() {
+  document.getElementById("msg").innerHTML =
+    "Can't reach your shelf right now.<br><small>Check the TV's internet connection. Trying again…</small>";
+  setTimeout(go, 5000);
+}
+go();
+</script>
+</body>
+</html>

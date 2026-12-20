@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Präteritum quiz</title>
+<meta name="claude:search" content="A multiple-choice quiz for practising German verbs in the simple past (Präteritum), such as gehen – ging or sehen – sah. The learner picks one of four answers, sees right and wrong counts, and words they get wrong come back more often until they are learned. Looks like a paper word-card strip on a bright yellow page, like a school flashcard or vocabulary trainer.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Andika:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffd23f,#141b2e);--card:light-dark(#fff,#1e2740);--ink:light-dark(#1b2a4a,#eef1f8);--soft:light-dark(#5b6782,#a3acc2);--line:light-dark(#b8b3d6,#3a4566);--blue:light-dark(#2449b8,#8fb0ff);--ok:light-dark(#1a8a4a,#4fd18a);--bad:light-dark(#d62839,#ff6b78);--okbg:light-dark(#e3f6ea,#163a28);--badbg:light-dark(#fde6e8,#3f1a20)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 Andika,"Comic Sans MS",system-ui,sans-serif;overflow-x:clip}
+main{max-width:760px;margin:0 auto;padding:20px 16px 48px}
+h1{font-size:clamp(30px,6vw,46px);line-height:1.05;margin:4px 0 2px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.sure{background:var(--card);border:2px solid var(--bad);border-radius:14px;padding:12px 14px;margin:0 0 14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.sure[hidden]{display:none}
+.sure span{flex:1 1 220px;font-weight:700}
+.btn.danger{background:var(--bad);color:#fff}
+.sub{margin:0 0 18px;color:var(--ink);opacity:.8}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:14px}
+.stat{background:var(--card);border-radius:14px;padding:10px 14px}
+.stat b{display:block;font-size:32px;line-height:1.1}
+.stat span{font-size:14px;color:var(--soft)}
+#nOk{color:var(--ok)}#nBad{color:var(--bad)}
+.card{background:var(--card);border-radius:20px;padding:22px;box-shadow:0 6px 0 rgba(0,0,0,.12)}
+.ask{font-size:17px;color:var(--soft);margin:0 0 10px}
+.pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);border:2px solid var(--line);border-radius:6px;margin-bottom:20px}
+.pair div{padding:22px 8px;text-align:center;font-size:clamp(30px,7vw,48px);font-weight:700;line-height:1.1;overflow-wrap:anywhere}
+.pair div+div{border-left:2px solid var(--line)}
+.blank{color:var(--line)}
+.pair .got{color:var(--ok)}
+.opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.opts button{font:inherit;font-size:24px;font-weight:700;min-height:64px;padding:10px;border-radius:14px;border:2px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+.opts button:hover:not(:disabled){border-color:var(--blue)}
+.opts button:disabled{cursor:default}
+.opts .right{background:var(--okbg);border-color:var(--ok);color:var(--ok)}
+.opts .wrong{background:var(--badbg);border-color:var(--bad);color:var(--bad);text-decoration:line-through}
+.opts .dim{opacity:.45}
+.opts small{display:block;font-size:12px;font-weight:400;opacity:.7}
+button:focus-visible,select:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.fb{min-height:56px;margin:16px 0 0;font-size:19px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.fb.ok{color:var(--ok)}.fb.bad{color:var(--bad)}
+.btn{font:inherit;font-weight:700;font-size:17px;min-height:48px;padding:8px 20px;border-radius:12px;border:0;background:var(--blue);color:light-dark(#fff,#141b2e);cursor:pointer}
+.btn.ghost{background:transparent;color:var(--ink);border:2px solid var(--line)}
+#next{margin-left:auto}
+.bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:14px 0 0}
+select{font:inherit;font-size:16px;min-height:44px;padding:6px 10px;border-radius:10px;border:2px solid var(--line);background:var(--card);color:var(--ink)}
+.prog{height:14px;background:var(--card);border-radius:99px;overflow:hidden;margin:6px 0 4px}
+.prog i{display:block;height:100%;background:var(--ok);border-radius:99px;transition:width .4s}
+h2{font-size:26px;line-height:1.1;margin:34px 0 6px}
+.note{font-size:15px;margin:0 0 12px;opacity:.85}
+.list{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px}
+.row{background:var(--card);border-radius:10px;padding:8px 12px;display:flex;gap:8px;align-items:center}
+.row .w{flex:1;font-weight:700}
+.row .w small{font-weight:400;color:var(--soft)}
+.row .c{font-size:14px;white-space:nowrap}
+.row .c .o{color:var(--ok)}.row .c .x{color:var(--bad)}
+.dots{display:flex;gap:3px}.dots i{width:8px;height:8px;border-radius:50%;background:var(--line)}.dots i.on{background:var(--ok)}
+.row.hard{box-shadow:inset 4px 0 0 var(--bad)}
+@media (hover:none){.opts small{display:none}}
+@media (prefers-reduced-motion:reduce){.prog i{transition:none}}
+@media(max-width:480px){.opts button{font-size:21px}.stat b{font-size:26px}}
+</style>
+</head>
+<body>
+<main>
+<div class="top"><h1>Präteritum üben</h1><button class="btn ghost" id="reset" type="button">Zurücksetzen</button></div>
+<p class="sub">Welche Form ist richtig? Fehler kommen öfter wieder, bis du sie kannst.</p>
+
+<div class="sure" id="sure" hidden><span>Alle Ergebnisse löschen und neu anfangen?</span><button class="btn danger" id="yes" type="button">Ja, löschen</button><button class="btn ghost" id="no" type="button">Abbrechen</button></div>
+
+<div class="stats">
+  <div class="stat"><b id="nOk">0</b><span>richtig</span></div>
+  <div class="stat"><b id="nBad">0</b><span>falsch</span></div>
+  <div class="stat"><b id="nPct">–</b><span>Trefferquote</span></div>
+</div>
+
+<section class="card" aria-live="polite">
+  <p class="ask" id="ask">Was ist das Präteritum?</p>
+  <div class="pair"><div id="left"></div><div id="right" class="blank">?</div></div>
+  <div class="opts" id="opts"></div>
+  <div class="fb" id="fb"></div>
+</section>
+
+<div class="bar">
+  <label for="mode">Richtung</label>
+  <select id="mode">
+    <option value="fwd">gehen → ?</option>
+    <option value="rev">? ← ging</option>
+    <option value="mix">gemischt</option>
+  </select>
+</div>
+
+<h2 id="mTitle">Gelernt: 0 von 25</h2>
+<p class="note">Ein Wort gilt als gelernt nach 3 richtigen Antworten hintereinander.</p>
+<div class="prog"><i id="prog" style="width:0"></i></div>
+
+<h2>Deine Wörter</h2>
+<p class="note">Rot markiert: Wörter mit Fehlern. Die kommen öfter dran.</p>
+<div class="list" id="list"></div>
+</main>
+
+<script>
+{
+// [Grundform, Präteritum, typische Falle (Präsens), erfundene Falle]
+const V=[
+["gehen","ging","geht","gehte"],["sehen","sah","sieht","sehte"],["fahren","fuhr","fährt","fahrte"],
+["können","konnte","kann","könnte"],["machen","machte","macht","mach"],["sein","war","ist","seinte"],
+["haben","hatte","hat","habte"],["wollen","wollte","will","wöllte"],["singen","sang","singt","singte"],
+["schreiben","schrieb","schreibt","schreibte"],["holen","holte","holt","hol"],["tun","tat","tut","tute"],
+["tanzen","tanzte","tanzt","tanz"],["fallen","fiel","fällt","fallte"],["bringen","brachte","bringt","bringte"],
+["finden","fand","findet","findete"],["ziehen","zog","zieht","ziehte"],["stellen","stellte","stellt","stall"],
+["backen","buk","backt","bak"],["teilen","teilte","teilt","teil"],["hören","hörte","hört","hor"],
+["turnen","turnte","turnt","turn"],["fragen","fragte","fragt","frog"],["zeigen","zeigte","zeigt","zieg"],
+["spielen","spielte","spielt","spiel"]
+];
+const KEY="praet-quiz-v1",W=[9,6,3,2,1,1];
+const $=i=>document.getElementById(i);
+let S;
+const fresh=()=>({ok:0,bad:0,mode:"fwd",v:V.map(()=>({ok:0,bad:0,box:0})),last:[],due:[],q:null});
+function load(d){
+  S=fresh();
+  let src=d&&d.v?d:null;
+  if(!src)try{src=JSON.parse(localStorage.getItem(KEY)||"null")}catch(e){}
+  if(src&&Array.isArray(src.v)&&src.v.length===V.length)Object.assign(S,src);
+}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+const shuf=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+
+function pick(){
+  // a word answered wrong comes back after 2 other questions
+  S.due.forEach(d=>d.n--);
+  const d=S.due.findIndex(x=>x.n<=0);
+  if(d>=0)return S.due.splice(d,1)[0].i;
+  const recent=S.last.slice(-3);
+  let tot=0;const w=V.map((_,i)=>{const x=recent.includes(i)?0:W[Math.min(S.v[i].box,5)];tot+=x;return x});
+  let r=Math.random()*tot;for(let i=0;i<w.length;i++){if((r-=w[i])<0)return i}
+  return 0;
+}
+function build(i){
+  const rev=S.mode==="rev"||(S.mode==="mix"&&Math.random()<.5);
+  const [inf,pt,pres,fake]=V[i];
+  let ans,pool;
+  if(!rev){ans=pt;pool=shuf([pres,fake].filter(x=>x!==pt));}
+  else{ans=inf;pool=[];}
+  const other=shuf(V.map((x,j)=>j).filter(j=>j!==i)).map(j=>V[j][rev?0:1]);
+  const opts=[ans];
+  for(const x of [...pool,...other])if(opts.length<4&&!opts.includes(x))opts.push(x);
+  return {i,rev,ans,opts:shuf(opts),picked:null};
+}
+function next(){S.q=build(pick());S.last.push(S.q.i);S.last=S.last.slice(-5);save();draw()}
+
+function answer(o){
+  const q=S.q;if(q.picked!==null)return;
+  q.picked=o;const v=S.v[q.i];
+  if(o===q.ans){S.ok++;v.ok++;v.box=Math.min(v.box+1,5)}
+  else{S.bad++;v.bad++;v.box=0;S.due=S.due.filter(d=>d.i!==q.i);S.due.push({i:q.i,n:3})}
+  save();draw();
+  $("next").focus();
+}
+function say(t){try{const u=new SpeechSynthesisUtterance(t);u.lang="de-DE";u.rate=.85;speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){}}
+
+function draw(){
+  const q=S.q,[inf,pt]=V[q.i],done=q.picked!==null,good=q.picked===q.ans;
+  $("nOk").textContent=S.ok;$("nBad").textContent=S.bad;
+  $("nPct").textContent=S.ok+S.bad?Math.round(100*S.ok/(S.ok+S.bad))+"%":"–";
+  $("mode").value=S.mode;
+  $("ask").textContent=q.rev?"Was ist die Grundform?":"Was ist das Präteritum?";
+  $("left").textContent=q.rev?(done?inf:"?"):inf;
+  $("right").textContent=q.rev?pt:(done?pt:"?");
+  $("left").className=q.rev?(done?"got":"blank"):"";
+  $("right").className=q.rev?"":(done?"got":"blank");
+  $("opts").innerHTML=q.opts.map((o,k)=>{
+    let c="";if(done)c=o===q.ans?"right":o===q.picked?"wrong":"dim";
+    return `<button type="button" class="${c}" data-o="${k}" ${done?"disabled":""}>${o}<small>Taste ${k+1}</small></button>`}).join("");
+  const fb=$("fb");
+  if(!done){fb.className="fb";fb.innerHTML="";return}
+  fb.className="fb "+(good?"ok":"bad");
+  fb.innerHTML=(good?"<span>Richtig! </span>":"<span>Leider falsch. Richtig ist: </span>")
+    +`<b>${inf} – ${pt}</b>`
+    +`<button class="btn ghost" id="speak" type="button" aria-label="Vorlesen">Vorlesen</button>`
+    +`<button class="btn" id="next" type="button">Weiter</button>`;
+  drawList();
+}
+function drawList(){
+  const m=S.v.filter(v=>v.box>=3).length;
+  $("mTitle").textContent=`Gelernt: ${m} von ${V.length}`;
+  $("prog").style.width=(100*m/V.length)+"%";
+  const order=V.map((_,i)=>i).sort((a,b)=>(S.v[b].bad-S.v[b].ok*.01)-(S.v[a].bad-S.v[a].ok*.01));
+  $("list").innerHTML=order.map(i=>{const v=S.v[i];
+    return `<div class="row ${v.bad&&v.box<3?"hard":""}"><span class="w">${V[i][0]} <small>– ${V[i][1]}</small></span>`
+    +`<span class="dots" title="Stufe">${[0,1,2].map(k=>`<i class="${v.box>k?"on":""}"></i>`).join("")}</span>`
+    +`<span class="c"><span class="o">${v.ok}</span> / <span class="x">${v.bad}</span></span></div>`}).join("");
+}
+
+$("opts").addEventListener("click",e=>{const b=e.target.closest("button[data-o]");if(b)answer(S.q.opts[+b.dataset.o])});
+$("fb").addEventListener("click",e=>{if(e.target.id==="next")next();if(e.target.id==="speak")say(V[S.q.i][0]+", "+V[S.q.i][1])});
+$("mode").addEventListener("change",e=>{S.mode=e.target.value;next()});
+$("reset").addEventListener("click",()=>{$("sure").hidden=false;$("no").focus()});
+$("no").addEventListener("click",()=>{$("sure").hidden=true;$("reset").focus()});
+$("yes").addEventListener("click",()=>{const m=S.mode;S=fresh();S.mode=m;$("sure").hidden=true;next();drawList()});
+addEventListener("keydown",e=>{
+  if(e.target.tagName==="SELECT"||e.target.closest?.("#sure,#reset"))return;
+  const n=+e.key;
+  if(S.q.picked===null&&n>=1&&n<=4){answer(S.q.opts[n-1])}
+  else if(S.q.picked!==null&&(e.key==="Enter"||e.key===" ")&&document.activeElement?.id!=="speak"){e.preventDefault();next()}
+});
+
+function start(d){load(d);if(!S.q||!V[S.q.i])next();else draw();drawList()}
+window.claude?.hot?.snapshot(()=>S);
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>

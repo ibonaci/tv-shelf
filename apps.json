@@ -1,0 +1,13 @@
+{
+  "apps": [
+    {
+      "id": "praeteritum-quiz",
+      "title": "Präteritum quiz",
+      "description": "Practise German simple-past verb forms. Number keys 1–4 answer, OK goes on.",
+      "emoji": "📝",
+      "color": "#ffd23f",
+      "source": "https://claude.ai/artifact/AQ15dUibkFfQCGVSg5eGoF",
+      "added": "2026-12-20"
+    }
+  ]
+}

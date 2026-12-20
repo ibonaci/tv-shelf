@@ -1,0 +1,49 @@
+name: Deploy shelf
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.pages.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - id: config
+        uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+      - id: pages
+        uses: actions/deploy-pages@v4
+
+      # The TV app only needs rebuilding when the wrapper changes, but it is cheap,
+      # so every deploy refreshes the download on the "tv-app" release.
+      - name: Package the LG TV app
+        run: SHELF_URL="${{ steps.config.outputs.base_url }}/" npm run package:webos
+      - name: Publish the TV app download
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view tv-app >/dev/null 2>&1 || \
+            gh release create tv-app --title "TV app" --notes "Install this .ipk on your LG TV once (see README). New apps arrive through the shelf; no reinstall needed."
+          gh release upload tv-app build/ipk/*.ipk --clobber

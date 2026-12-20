@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TV Shelf</title>
+<link rel="stylesheet" href="shelf.css?v=__BUILD__">
+</head>
+<body>
+<div id="shelf">
+  <header>
+    <h1>TV Shelf</h1>
+    <div class="meta"><span id="sync">Loading…</span><span id="clock"></span></div>
+  </header>
+  <div class="body">
+    <ul id="grid" role="list"></ul>
+    <aside id="detail" aria-live="polite">
+      <h2 id="dTitle"></h2>
+      <p id="dDesc"></p>
+      <p class="hint">OK opens it · Back returns here</p>
+      <figure>
+        <div id="qr"></div>
+        <figcaption>Scan to play it on your phone</figcaption>
+      </figure>
+    </aside>
+  </div>
+  <p id="empty" hidden>No apps yet. Ask Claude Code to deploy an artifact to your TV shelf.</p>
+</div>
+<div id="player" hidden>
+  <iframe id="frame" title="App" allow="autoplay; fullscreen; speaker-selection"></iframe>
+  <div id="exitHint">Back ← returns to the shelf</div>
+</div>
+<div id="toast" role="status" hidden></div>
+<script src="shelf.js?v=__BUILD__"></script>
+</body>
+</html>
