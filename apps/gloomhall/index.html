@@ -67,7 +67,7 @@ canvas{display:block;width:100%;height:100%;object-fit:contain;image-rendering:p
       <div><b>7</b>step left</div><div><b>8</b>back</div><div><b>9</b>step right</div>
       <div class="z"><b>0</b>pause</div>
     </div>
-    <p class="small">Arrows and OK work too · keyboard: arrows, A/D, space</p>
+    <p class="small">Arrows and OK work too · computer: click to aim with the mouse, W A S D to walk</p>
     <p class="go">Press 5 or OK to start</p>
   </div>
 </div></div>
@@ -266,10 +266,34 @@ for (const b of document.querySelectorAll("#touch [data-a]")) {
   for (const t of ["pointerup", "pointerleave", "pointercancel"]) b.addEventListener(t, () => { held[a] = 0; });
 }
 $("msg").addEventListener("click", () => { audio(); proceed(); });
-// Magic Remote pointer / mouse: a click on the picture fires
-cv.addEventListener("pointerdown", () => { audio(); if (G.mode === "play" && G.fireCd <= 0) fire(); });
+// ---------- mouse aim ----------
+// Computer: a click locks the mouse to the game; moving it turns, the button fires (hold for auto-fire).
+// No pointer lock (e.g. LG Magic Remote): point left or right of the centre to steer; click fires.
+const SENS = .0028;
+let locked = false, steering = !cv.requestPointerLock, steer = 0;
+cv.addEventListener("pointerdown", (e) => {
+  audio();
+  if (G.mode !== "play") return;
+  if (e.pointerType === "mouse" && !locked && !steering) { try { const r = cv.requestPointerLock(); if (r && r.catch) r.catch(() => { steering = true; }); } catch (err) { steering = true; } }
+  if (G.fireCd <= 0) fire();
+  held.fire = Infinity;
+});
+addEventListener("pointerup", () => { if (held.fire === Infinity) held.fire = 0; });
+document.addEventListener("pointerlockchange", () => {
+  const was = locked; locked = document.pointerLockElement === cv;
+  if (locked) keyupWorks = true; // a locked mouse means a computer, whose keyboard reports key releases
+  if (was && !locked && G.mode === "play") pause(); // Esc released the mouse
+});
+document.addEventListener("pointerlockerror", () => { steering = true; });
+document.addEventListener("mousemove", (e) => { if (locked && G.mode === "play") P.a += (e.movementX || 0) * SENS; });
+cv.addEventListener("pointermove", (e) => {
+  if (locked || !steering || e.pointerType === "touch") { steer = 0; return; }
+  const r = cv.getBoundingClientRect(), off = (e.clientX - r.left) / r.width * 2 - 1, dead = .2;
+  steer = Math.abs(off) < dead ? 0 : Math.sign(off) * (Math.abs(off) - dead) / (1 - dead);
+});
+cv.addEventListener("pointerleave", () => { steer = 0; });
 
-function show(html) { $("msg").innerHTML = html; $("msg").hidden = false; }
+function show(html) { $("msg").innerHTML = html; $("msg").hidden = false; steer = 0; if (locked && document.exitPointerLock) document.exitPointerLock(); }
 function pause() { G.mode = "pause"; show('<h1>Paused</h1><p class="go">Press 5, OK or 0 to continue</p>'); }
 function proceed() {
   for (const k in held) held[k] = 0;
@@ -303,7 +327,7 @@ function damage(n) { G.hp -= n; G.hurtT = .35; SFX.hurt(); if (G.hp <= 0) { G.hp
 function update(dt) {
   G.time += dt;
   const mv = amt("fw") - amt("bk"), st = amt("sr") - amt("sl"), tn = amt("tr") - amt("tl");
-  P.a += tn * TURN * dt;
+  P.a += (tn + steer * 1.3) * TURN * dt;
   const dx = Math.cos(P.a), dy = Math.sin(P.a), sp = WALK * dt;
   if (mv || st) { move(P, (dx * mv - dy * st) * sp, (dy * mv + dx * st) * sp, .22); G.bob += dt * 9; }
   G.fireCd -= dt; G.flash -= dt; G.recoil = Math.max(0, G.recoil - dt * 8); G.hurtT -= dt;
