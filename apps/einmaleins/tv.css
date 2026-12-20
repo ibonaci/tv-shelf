@@ -1,0 +1,29 @@
+/* TV-only layout (inside the shelf, under html.tv): everything on one 1280x720 screen. */
+html.tv,html.tv body{height:100%;overflow:hidden}
+html.tv main{max-width:none;height:var(--tv-vh,100vh);min-height:0;padding:16px 28px;gap:12px 28px;
+  grid-template-columns:minmax(0,1fr) 430px;grid-template-rows:auto minmax(0,1fr);align-content:stretch}
+html.tv .head h1{font-size:38px}
+html.tv .sub{font-size:15px}
+html.tv .sure{position:fixed;z-index:5;top:40%;left:50%;width:560px;margin-left:-280px;box-shadow:0 20px 60px rgba(0,0,0,.45);font-size:20px}
+html.tv .board{padding:18px 22px;gap:14px;min-height:0}
+html.tv .eq{font-size:112px}
+html.tv .fb{font-size:28px;min-height:44px}
+html.tv .hint{font-size:17px}
+/* keypad in two rows: 1-6 / 7-9 0 ⌫ OK */
+html.tv .pad{grid-template-columns:repeat(6,minmax(0,1fr));max-width:none;gap:8px}
+html.tv .pad button{min-height:50px;font-size:24px}
+html.tv .pad [data-k="1"]{order:1}html.tv .pad [data-k="2"]{order:2}html.tv .pad [data-k="3"]{order:3}
+html.tv .pad [data-k="4"]{order:4}html.tv .pad [data-k="5"]{order:5}html.tv .pad [data-k="6"]{order:6}
+html.tv .pad [data-k="7"]{order:7}html.tv .pad [data-k="8"]{order:8}html.tv .pad [data-k="9"]{order:9}
+html.tv .pad [data-k="0"]{order:10}html.tv .pad [data-k="del"]{order:11}html.tv .pad [data-k="ok"]{order:12}
+html.tv .side{gap:10px;min-height:0;align-content:start}
+html.tv .stat{padding:6px 10px}
+html.tv .stat b{font-size:26px}
+html.tv .stat span{font-size:13px}
+html.tv h2{font-size:18px;margin-bottom:4px}
+html.tv .tables{flex-wrap:nowrap;gap:4px}
+html.tv .tables button{flex:1;min-width:0;min-height:34px;font-size:14px;padding:0}
+/* the board shrinks with the screen height so the column never overflows */
+html.tv .grid{width:min(100%,calc(var(--tv-vh,720px) - 330px));gap:2px;font-size:11px;margin:0 auto}
+html.tv .grid .h{font-size:12px}
+html.tv .legend{font-size:12px;text-align:center}

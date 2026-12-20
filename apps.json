@@ -8,6 +8,15 @@
       "color": "#ffd23f",
       "source": "https://claude.ai/artifact/AQ15dUibkFfQCGVSg5eGoF",
       "added": "2026-12-20"
+    },
+    {
+      "id": "einmaleins",
+      "title": "Einmaleins",
+      "description": "Times tables up to 10 × 10. Type the answer with the number keys, OK checks, ◄ deletes.",
+      "emoji": "✖️",
+      "color": "#7be08f",
+      "source": "https://claude.ai/artifact/K4qRttA6JTQHMxCjswkDt7",
+      "added": "2026-12-20"
     }
   ]
 }
