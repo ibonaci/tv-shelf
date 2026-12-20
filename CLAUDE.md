@@ -41,7 +41,8 @@ phone view (QR code) stays as the artifact is. Rules:
 
 - Scope every rule under `html.tv`. The shelf opens apps with `?tv=1`, and an inline script the build adds sets that class.
 - Use `var(--tv-vh)` instead of `100vh` for full-screen heights. Pages are zoomed on the TV, and `vh` ignores the zoom.
-- Design for a 1280×720 page: that's what a 1920×1080 TV shows at the default zoom.
+- Design for a 1280×720 page. The page is zoomed to fit the screen the TV reports, which can be 1920×1080 or 960×540
+  depending on model and browser. Check `tv.css` at both of those sizes.
 - On re-deploy, check that the selectors in `tv.css` still match the new page.
 - Remote number keys arrive as normal `keydown` events with `e.key` "0"–"9". `tv-nav.js` fixes remotes that only send
   `keyCode`.

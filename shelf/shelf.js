@@ -76,10 +76,9 @@ function openApp(i) {
   const tile = $("grid").children[i];
   if (tile) tile.classList.remove("new");
   open = a;
-  // Pages are designed for a laptop; on a 1920-wide TV show them as if 1280 wide.
-  const zoom = a.zoom || Math.max(1, Math.round((window.innerWidth / 1280) * 100) / 100);
-  // tv=1 switches on the app's TV-only styles (apps/<id>/tv.css), never seen on a phone.
-  $("frame").src = appUrl(a) + "?tv=1" + (zoom !== 1 ? "&tvzoom=" + zoom : "");
+  // tv=1 switches on TV mode in the app: TV-only styles (apps/<id>/tv.css) and a zoom that fits
+  // a 1280x720 design to the screen. Neither is ever seen on a phone.
+  $("frame").src = appUrl(a) + "?tv=1" + (a.zoom ? "&tvzoom=" + a.zoom : "");
   $("player").hidden = false;
   const hint = $("exitHint");
   hint.classList.remove("gone");

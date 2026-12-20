@@ -42,10 +42,12 @@ await writeFile(join(dist, "apps.json"), JSON.stringify({ built: new Date().toIS
 await writeFile(join(dist, ".nojekyll"), "");
 
 const NAV = '<script src="../../tv-nav.js" defer></script>';
-// Runs before the page paints: in the shelf (?tv=1) mark <html class="tv"> and apply the zoom.
+// Runs before the page paints, and again on resize. In the shelf (?tv=1): mark <html class="tv"> and
+// zoom the page so a 1280x720 design fits whatever screen size the TV reports (1920x1080 -> 1.5,
+// 960x540 -> 0.75). An app can force a zoom with "zoom" in apps.json (passed as tvzoom).
+// --tv-vh is the screen height in the page's own zoomed pixels (always >= 720): use it in tv.css, not 100vh.
 const TV_HEAD =
-  '<script>(function(){var q=location.search;if(!/[?&]tv=1(&|$)/.test(q))return;var h=document.documentElement;h.className+=" tv";var m=/[?&]tvzoom=([0-9.]+)/.exec(q),z=m?+m[1]:0;if(z>0&&z<=4)h.style.zoom=z;else z=1;h.style.setProperty("--tv-vh",innerHeight/z+"px")})()</script>';
-// --tv-vh is the screen height in the page's own (zoomed) pixels: use it in tv.css instead of 100vh.
+  '<script>(function(){var q=location.search;if(!/[?&]tv=1(&|$)/.test(q))return;var h=document.documentElement;h.className+=" tv";var m=/[?&]tvzoom=([0-9.]+)/.exec(q),f=m?+m[1]:0;function fit(){var W=innerWidth,H=innerHeight;if(!W||!H)return;var z=f>0&&f<=4?f:Math.min(W/1280,H/720);h.style.zoom=z;h.style.setProperty("--tv-vh",H/z+"px")}fit();addEventListener("resize",fit)})()</script>';
 
 async function lowerHtml(html, id, tvCss) {
   let out = "";

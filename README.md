@@ -33,7 +33,7 @@ Remove an app with `npm run add -- my-game --remove`, then delete `apps/my-game/
 LG TVs run older Chromium engines: 2020 models use Chromium 68 and newer ones go up from there. `npm run build` lowers each app's JavaScript and CSS so it runs on them. For example, it rewrites `?.`, `??` and `light-dark()`. It also adds a small script that:
 
 - moves focus between buttons with the remote's arrow keys and highlights the focused one;
-- enlarges laptop-sized pages so they're readable from the sofa (`"zoom": 1.2` in `apps.json` overrides it for one app).
+- scales each page to fit the screen as if it were 1280×720, whatever size the TV reports, so laptop-sized pages are readable from the sofa (`"zoom": 1.2` in `apps.json` forces a zoom for one app).
 
 An app can also have TV-only styles in `apps/<id>/tv.css`, scoped under `html.tv`. They apply only inside the shelf, not
 when you open the app on a phone. The Präteritum quiz uses one to fill the screen and show 1–4 badges on the answers.
