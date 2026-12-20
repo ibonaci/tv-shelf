@@ -1,0 +1,511 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Zeitreise – Präsens &amp; Präteritum</title>
+<style>
+:root{
+  --paper:#fbf7ec; --ink:#2b2a33; --muted:#6d6a78; --line:#d9d2bd;
+  --blue:#2f7fd8; --blue-soft:#dcebfb; --red:#d8443a; --red-soft:#fbe0dd;
+  --green:#2f9b57; --green-soft:#dcf3e3; --gold:#f2b53a;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:#efe6cf;color:var(--ink);font:500 18px/1.35 "Trebuchet MS","Segoe UI",system-ui,sans-serif}
+.app{max-width:1220px;margin:0 auto;min-height:var(--tv-vh,100vh);display:flex;flex-direction:column;padding:18px 24px 14px;}
+header{display:flex;align-items:center;}
+header h1{margin:0;font-size:30px;letter-spacing:.5px;display:flex;align-items:center;}
+header .mode{color:var(--muted);font-size:20px}
+header .stats{margin-left:auto;display:flex;}
+.pill{background:var(--paper);border:2px solid var(--line);border-radius:999px;padding:4px 14px;font-weight:700;font-size:19px}
+.sheet{flex:1;background:var(--paper);border:2px solid var(--line);border-radius:22px;box-shadow:0 6px 0 #d6cbb0;padding:26px 34px;display:flex;flex-direction:column;align-items:center;justify-content:center;position:relative;min-height:0}
+.task-title{position:absolute;top:16px;left:26px;font-weight:800;font-size:22px;display:flex;align-items:center;}
+.task-title small{font-weight:600;color:var(--muted);font-size:16px}
+.big{font-size:56px;font-weight:800;text-align:center;line-height:1.15}
+.sentence{font-size:44px;font-weight:700;text-align:center;max-width:1000px;line-height:1.25}
+.sentence mark{background:none;color:inherit;border-bottom:6px solid currentColor;padding:0 2px}
+.sentence mark.pt{color:var(--red)} .sentence mark.pr{color:var(--blue)}
+.choices{display:flex;flex-wrap:wrap;justify-content:center}
+button{font:inherit;color:inherit;cursor:pointer}
+.choice{min-width:300px;border:4px solid var(--line);background:#fff;border-radius:20px;padding:16px 26px;font-size:30px;font-weight:800;display:flex;align-items:center;transition:transform .08s}
+.choice:active{transform:scale(.97)}
+.choice .sub{display:block;font-size:17px;font-weight:600;color:var(--muted)}
+.key{flex:none;display:inline-grid;place-items:center;width:46px;height:46px;border-radius:12px;background:var(--ink);color:#fff;font-size:26px;font-weight:800}
+.choice.h{border-color:var(--blue)} .choice.h .key{background:var(--blue)}
+.choice.g{border-color:var(--red)} .choice.g .key{background:var(--red)}
+.choice.right{background:var(--green-soft);border-color:var(--green)}
+.choice.wrong{background:#eee;border-color:#aaa;opacity:.75}
+.choice.wrong > span:not(.key){text-decoration:line-through}
+.clock{width:40px;height:40px;flex:none}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:18px;width:100%;max-width:820px}
+.opts .choice{min-width:0;justify-content:flex-start}
+.grid6{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;width:100%;max-width:880px}
+.cell{border:3px solid #444;background:#fff;border-radius:14px;padding:16px 10px 16px 64px;font-size:36px;font-weight:700;position:relative;text-align:center;min-height:86px}
+.cell .key{position:absolute;left:10px;top:50%;transform:translateY(-50%);width:40px;height:40px;font-size:22px}
+.cell.sel{background:repeating-linear-gradient(-35deg,#f19b93 0 7px,#ea7d73 7px 13px);border-color:var(--red)}
+.cell .mark{position:absolute;right:10px;top:6px;font-size:26px}
+.cell.ok{outline:5px solid var(--green);outline-offset:-2px}
+.cell.miss{border-style:dashed;border-color:var(--red);border-width:4px}
+.cell.bad{background:#e6e6e6;text-decoration:line-through;color:#777;border-color:#999}
+.feedback{min-height:44px;font-size:26px;font-weight:700;text-align:center}
+.feedback.good{color:var(--green)} .feedback.bad{color:var(--red)}
+.feedback .why{display:block;font-size:21px;font-weight:600;color:var(--ink)}
+.next{border:none;background:var(--ink);color:#fff;border-radius:14px;padding:10px 22px;font-size:24px;font-weight:800;display:inline-flex;align-items:center;}
+.next .key{background:#fff;color:var(--ink);width:38px;height:38px;font-size:22px}
+.words{display:flex;flex-wrap:wrap;justify-content:center;max-width:1080px}
+.word{border:3px solid transparent;background:#fff;border-radius:14px;padding:6px 14px 6px 8px;font-size:38px;font-weight:700;display:inline-flex;align-items:center;}
+.word .key{width:34px;height:34px;font-size:20px;background:#8a8697}
+.word.verb{border-bottom:7px solid var(--red);color:var(--red)}
+.word.sig{border:4px solid var(--blue);border-radius:999px;color:var(--blue)}
+.word.nope{background:#eee;text-decoration:line-through;color:#888}
+.word:disabled{cursor:default}
+.ask{font-size:28px;font-weight:700;min-height:40px}
+.step{display:inline-block;color:#fff;border-radius:10px;padding:2px 10px;font-size:18px;vertical-align:middle;margin-right:8px}
+.step.red{background:var(--red)} .step.blue{background:var(--blue)}
+b.red{color:var(--red)} b.blue{color:var(--blue)}
+footer{color:var(--muted);font-size:17px;text-align:center}
+.menu{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;width:100%;max-width:940px}
+.menu .choice{min-width:0;font-size:26px;justify-content:flex-start;text-align:left}
+.menu .choice.all{border-color:var(--gold)}
+.menu .choice.all .key{background:var(--gold);color:var(--ink)}
+.best{font-size:15px;font-weight:700;color:var(--green);display:block}
+.intro{font-size:22px;color:var(--muted);text-align:center;margin:0}
+.stars{font-size:70px;letter-spacing:8px}
+.progress{display:flex;}
+.progress i{width:16px;height:16px;border-radius:50%;background:var(--line);display:block}
+.progress i.ok{background:var(--green)} .progress i.no{background:var(--red)} .progress i.now{background:var(--ink)}
+/* spacing with margins: flex "gap" needs Chrome 84, older LG TVs have 68 */
+.sheet{margin:14px 0}
+header > * + *{margin-left:16px}
+.stats > * + *{margin-left:10px}
+.progress i + i{margin-left:6px}
+.sheet > * + *{margin-top:22px}
+.task-title small{margin-left:8px}
+.choices{margin-left:-11px;margin-right:-11px}
+.choices > *{margin:0 11px 12px}
+.choice .key{margin-right:16px}
+.next .key{margin-right:12px}
+header h1 svg{margin-right:10px}
+.words > *{margin:6px 5px}
+.word .key{margin-right:10px}
+.choice .clock + *{margin-left:12px}
+@media (max-width:720px){
+  .app{padding:10px;}
+  header{flex-wrap:wrap;} header h1{font-size:22px} header .mode{display:none} .stats{} .pill{font-size:16px;padding:2px 10px}
+  .sheet{padding:54px 14px 18px;}
+  .big{font-size:40px} .sentence{font-size:28px}
+  .choice{min-width:0;flex:1 1 140px;font-size:22px;padding:12px 14px}
+  .opts,.menu{grid-template-columns:1fr}
+  .word{font-size:24px;padding:4px 10px 4px 6px} .word .key{width:28px;height:28px;font-size:16px}
+  .ask{font-size:20px}
+  .grid6{grid-template-columns:1fr 1fr}
+  .cell{font-size:26px;padding:12px 6px 12px 52px;min-height:64px}
+  .key{width:38px;height:38px;font-size:21px}
+  .progress i{width:11px;height:11px}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <h1><svg class="clock" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="17" fill="#fff" stroke="#2b2a33" stroke-width="3"/><path d="M20 9v11l7 5" stroke="#2b2a33" stroke-width="3" fill="none" stroke-linecap="round"/></svg>Zeitreise</h1>
+    <span class="mode" id="modeName"></span>
+    <div class="stats"><div class="progress" id="progress"></div><span class="pill" id="score" hidden></span></div>
+  </header>
+  <main class="sheet" id="stage"></main>
+  <footer id="hint"></footer>
+</div>
+<script>
+"use strict";
+// ---------- Wörter und Sätze ----------
+const SIGNAL = {
+  h: ["jetzt","gerade","momentan","zurzeit","oft","manchmal","jeden Tag","nun","heute","im Moment","immer","täglich","meistens","jeden Morgen"],
+  g: ["früher","vor langer Zeit","gestern Abend","in den letzten Ferien","vorhin","neulich","gestern","letzte Woche","letztes Jahr","damals","vor zwei Tagen","letzten Sommer","vorgestern","als ich klein war"]
+};
+// *Verb* markiert das Verb; alt = die andere Zeitform
+const SENTENCES = [
+  ["Die Kinder *malen* ein Bild.","h","malten"],
+  ["Die Kinder *malten* ein Bild.","g","malen"],
+  ["Ich *lese* ein spannendes Buch.","h","las"],
+  ["Ich *las* ein spannendes Buch.","g","lese"],
+  ["Tim *spielt* im Garten Fußball.","h","spielte"],
+  ["Tim *spielte* im Garten Fußball.","g","spielt"],
+  ["Wir *singen* im Chor.","h","sangen"],
+  ["Wir *sangen* im Chor.","g","singen"],
+  ["Mama *kocht* eine Suppe.","h","kochte"],
+  ["Opa *erzählte* eine Geschichte.","g","erzählt"],
+  ["Der Hund *bellt* laut.","h","bellte"],
+  ["Der Hund *bellte* laut.","g","bellt"],
+  ["Die Lehrerin *schreibt* an die Tafel.","h","schrieb"],
+  ["Die Lehrerin *schrieb* an die Tafel.","g","schreibt"],
+  ["Wir *gehen* ins Schwimmbad.","h","gingen"],
+  ["Wir *gingen* ins Schwimmbad.","g","gehen"],
+  ["Lena *hat* einen kleinen Bruder.","h","hatte"],
+  ["Lena *hatte* Geburtstag.","g","hat"],
+  ["Die Sonne *scheint* hell.","h","schien"],
+  ["Die Sonne *schien* hell.","g","scheint"],
+  ["Der Bus *kommt* pünktlich.","h","kam"],
+  ["Der Bus *kam* zu spät.","g","kommt"],
+  ["Ich *bin* müde.","h","war"],
+  ["Ich *war* müde.","g","bin"],
+  ["Die Katze *schläft* auf dem Sofa.","h","schlief"],
+  ["Die Katze *schlief* auf dem Sofa.","g","schläft"],
+  ["Wir *aßen* Pizza.","g","essen"],
+  ["Wir *essen* Nudeln.","h","aßen"],
+  ["Der Lehrer *sprach* mit leiser Stimme.","g","spricht"],
+  ["Paul *bringt* einen Kuchen mit.","h","brachte"],
+  ["Ihr *rechnet* mit dem Lineal.","h","rechnetet"],
+  ["Ihr *rechnetet* schnell.","g","rechnet"],
+  ["Die Uhr *tickte* leise.","g","tickt"],
+  ["Mia *trägt* eine rote Mütze.","h","trug"],
+  ["Mia *trug* eine rote Mütze.","g","trägt"],
+  ["Die Vögel *fliegen* nach Süden.","h","flogen"],
+  ["Die Vögel *flogen* nach Süden.","g","fliegen"],
+  ["Ich *finde* meinen Schlüssel nicht.","h","fand"],
+  ["Gestern *fuhren* wir mit dem Zug.","g","fahren"],
+  ["Du *hilfst* deiner Schwester.","h","halfst"]
+].map(([s,t,alt]) => ({ s, t, alt }));
+const PAST = ["spielten","sah","wählte","sagte","rannte","liebte","rechnete","aß","trugen","gingen","dachten","zogst","tanzten","malte","halfen","machte","schrieb","fand","rief","kam","war","hatte","las","fuhr","gab","blieb","sangen","lachten","wusste","schlief","nahm","lief","flog","trank","sprangen","wollte","kochte","sprach"];
+const NOW  = ["singt","tanze","koche","wirft","denke","lese","ziehe","rechne","gehe","male","hilfst","esse","trage","machst","sagst","rennt","beginnt","sehe","will","singst","lieben","gehen","tragen","wohnt","spielt","schreibt","finde","rufst","kommt","isst","nimmt","läuft","fliegt","trinkst","springen","lacht"];
+const BASE = [
+  ["er trug","tragen"],["ich fand","finden"],["ihr last","lesen"],["sie rief","rufen"],["du wusstest","wissen"],
+  ["sie schlief","schlafen"],["wir schrieben","schreiben"],["ich aß","essen"],["ich ging","gehen"],["sie blieb","bleiben"],
+  ["wir sahen","sehen"],["er gab","geben"],["ihr hattet","haben"],["ich war","sein"],["sie kamen","kommen"],
+  ["du fuhrst","fahren"],["er nahm","nehmen"],["wir tranken","trinken"],["sie sang","singen"],["du liefst","laufen"],
+  ["er sprach","sprechen"],["ich dachte","denken"],["sie brachte","bringen"],["wir flogen","fliegen"],["er saß","sitzen"],
+  ["ich stand","stehen"],["sie half","helfen"],["du warfst","werfen"],["er zog","ziehen"],["wir sprangen","springen"],
+  ["sie schwamm","schwimmen"],["er hieß","heißen"],["ich wusch","waschen"],["er biss","beißen"],["wir rannten","rennen"]
+].map(([q,a]) => ({ q, a }));
+const INF = [...new Set(BASE.map(b => b.a))];
+// [Signalwort] und {Verb}; t = h (heute) oder g (gestern)
+const FIND = [
+  ["[Heute] {schreiben} wir einen Test.","h"],
+  ["[Immer am Montag] {turnen} wir in der Halle.","h"],
+  ["[Jeden Tag] {füttert} Lena ihre Katze.","h"],
+  ["[Zurzeit] {lernen} wir das Einmaleins.","h"],
+  ["[Oft] {singt} die Klasse ein Lied.","h"],
+  ["[Gerade] {malt} Tim einen Drachen.","h"],
+  ["[Jetzt] {klingelt} die Schulglocke.","h"],
+  ["[Manchmal] {regnet} es in der Pause.","h"],
+  ["[Momentan] {baut} Papa ein Baumhaus.","h"],
+  ["Wir {spielen} [heute] im Schnee.","h"],
+  ["Die Lehrerin {erklärt} [jetzt] die Aufgabe.","h"],
+  ["Ich {putze} mir [jeden Abend] die Zähne.","h"],
+  ["[Gestern] {regnete} es den ganzen Tag.","g"],
+  ["[Letzte Woche] {besuchten} wir den Zoo.","g"],
+  ["[Früher] {wohnte} Oma auf einem Bauernhof.","g"],
+  ["[Vorhin] {fand} Max einen Euro.","g"],
+  ["[In den letzten Ferien] {flogen} wir nach Spanien.","g"],
+  ["Wir {lachten} [gestern Abend] über einen Witz.","g"],
+  ["[Neulich] {sah} ich einen Igel.","g"],
+  ["[Damals] {gab} es noch keine Handys.","g"]
+].map(([s, t]) => {
+  const words = []; let verb = -1, sig = -1;
+  s.replace(/\[(.+?)\]|\{(.+?)\}|(\S+)/g, (_, a, b, c) => {
+    if (a) sig = words.length; if (b) verb = words.length;
+    words.push(a || b || c); return "";
+  });
+  return { s, t, words, verb, sig };
+});
+
+const MODES = {
+  sig:   { name:"Signalwörter", icon:"🔵🔴", info:"Heute (blau) oder gestern (rot)?" },
+  satz:  { name:"Heute oder gestern?", icon:"⏰", info:"Präsens oder Präteritum?" },
+  mal:   { name:"Verben anmalen", icon:"🖍️", info:"Male alle Verben im Präteritum an." },
+  grund: { name:"Finde die Grundform", icon:"🔗", info:"Welche Grundform passt?" },
+  find:  { name:"Verb und Signalwort", icon:"🔍", info:"Erst das Verb, dann das Signalwort." },
+  mix:   { name:"Alles gemischt", icon:"⭐", info:"Von allem etwas." }
+};
+const ORDER = ["sig","satz","mal","grund","find"];
+const ROUND = 10;
+
+// ---------- Zustand ----------
+const $ = (id) => document.getElementById(id);
+const stage = $("stage");
+let screen = "menu", mode = null, tasks = [], idx = 0, results = [], task = null, answered = false, timer = 0;
+const retry = { sig: [], satz: [], grund: [], find: [] };
+let save = { best: {} };
+try { save = JSON.parse(localStorage.getItem("zeitreise-v1")) || save; } catch (e) {}
+function store() { try { localStorage.setItem("zeitreise-v1", JSON.stringify(save)); } catch (e) {} }
+
+const shuffle = (a) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;" }[c]));
+
+// ---------- Aufgaben bauen ----------
+function makeTasks(m) {
+  let types;
+  if (m === "mix") types = shuffle(["sig","sig","satz","satz","mal","mal","grund","grund","find","find"]);
+  else types = Array(ROUND).fill(m);
+  const pools = {
+    sig: shuffle([...SIGNAL.h.map(w => ({ w, t:"h" })), ...SIGNAL.g.map(w => ({ w, t:"g" }))]),
+    satz: shuffle(SENTENCES),
+    grund: shuffle(BASE),
+    find: shuffle(FIND)
+  };
+  // Fehler vom letzten Mal kommen zuerst wieder dran
+  for (const k of Object.keys(retry)) { const r = retry[k].splice(0); pools[k] = [...r, ...pools[k].filter(x => !r.includes(x))]; }
+  return types.map(t => {
+    if (t === "mal") return makeMal();
+    const item = pools[t].shift();
+    if (t === "grund") {
+      const near = shuffle(INF.filter(x => x !== item.a && x[0] === item.a[0])).slice(0, 1);
+      const rest = shuffle(INF.filter(x => x !== item.a && !near.includes(x))).slice(0, 3 - near.length);
+      return { type: t, item, opts: shuffle([item.a, ...near, ...rest]) };
+    }
+    if (t === "find") return { type: t, item, phase: "verb", okVerb: false, okSig: false };
+    return { type: t, item };
+  });
+}
+function makeMal() {
+  const nPast = 2 + Math.floor(Math.random() * 3); // 2–4
+  const cells = shuffle([
+    ...shuffle(PAST).slice(0, nPast).map(w => ({ w, past: true })),
+    ...shuffle(NOW).slice(0, 6 - nPast).map(w => ({ w, past: false }))
+  ]);
+  return { type: "mal", cells, sel: new Set() };
+}
+
+// ---------- Anzeigen ----------
+const CLOCK = (c) => `<svg class="clock" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="17" fill="#fff" stroke="${c}" stroke-width="3"/><path d="M20 9v11l7 5" stroke="${c}" stroke-width="3" fill="none" stroke-linecap="round"/></svg>`;
+
+function showMenu() {
+  clearTimeout(timer);
+  screen = "menu"; mode = null;
+  $("modeName").textContent = ""; $("progress").innerHTML = ""; $("score").hidden = true;
+  const b = (k, n, extra) => {
+    const m = MODES[k], best = save.best[k];
+    return `<button class="choice ${extra||""}" data-mode="${k}"><span class="key">${n}</span><span>${m.icon} ${m.name}<span class="sub">${m.info}</span>${best != null ? `<span class="best">Bestes: ${best}/${ROUND}</span>` : ""}</span></button>`;
+  };
+  stage.innerHTML = `<p class="intro">Wähle eine Übung mit den Zahlen auf der Fernbedienung.</p>
+    <div class="menu">${ORDER.map((k, i) => b(k, i + 1)).join("")}${b("mix", 6)}</div>`;
+  $("hint").textContent = "1–6 wählt eine Übung";
+}
+
+function start(m) {
+  mode = m; tasks = makeTasks(m); idx = 0; results = [];
+  $("modeName").textContent = MODES[m].name; $("score").hidden = false;
+  showTask();
+}
+
+function drawProgress() {
+  $("progress").innerHTML = tasks.map((_, i) => `<i class="${i < results.length ? (results[i] ? "ok" : "no") : i === idx ? "now" : ""}"></i>`).join("");
+  $("score").textContent = `${results.filter(Boolean).length} ⭐`;
+}
+
+function title(t) { return `<div class="task-title">${MODES[t].icon} ${MODES[t].name}<small>· ${MODES[t].info}</small></div>`; }
+
+function showTask() {
+  clearTimeout(timer);
+  screen = "task"; answered = false; task = tasks[idx];
+  if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+  drawProgress();
+  const t = task.type;
+  let html = title(t);
+  if (t === "sig") {
+    html += `<div class="big">${esc(task.item.w)}</div>
+      <div class="choices">
+        <button class="choice h" data-a="h"><span class="key">1</span>${CLOCK("#2f7fd8")}heute</button>
+        <button class="choice g" data-a="g"><span class="key">2</span>${CLOCK("#d8443a")}gestern</button>
+      </div>`;
+    $("hint").textContent = "1 = heute · 2 = gestern";
+  } else if (t === "satz") {
+    html += `<div class="sentence" id="sent">${esc(task.item.s.replace(/\*/g, ""))}</div>
+      <div class="choices">
+        <button class="choice h" data-a="h"><span class="key">1</span>${CLOCK("#2f7fd8")}<span>Präsens<span class="sub">Gegenwart · heute</span></span></button>
+        <button class="choice g" data-a="g"><span class="key">2</span>${CLOCK("#d8443a")}<span>Präteritum<span class="sub">Vergangenheit · gestern</span></span></button>
+      </div>`;
+    $("hint").textContent = "1 = Präsens · 2 = Präteritum";
+  } else if (t === "grund") {
+    html += `<div class="big">${esc(task.item.q)}</div>
+      <div class="opts">${task.opts.map((o, i) => `<button class="choice" data-a="${esc(o)}"><span class="key">${i + 1}</span>${esc(o)}</button>`).join("")}</div>`;
+    $("hint").textContent = "1–4 wählt die Grundform";
+  } else if (t === "find") {
+    html += `<div class="words">${task.item.words.map((w, i) => `<button class="word" data-w="${i}"><span class="key">${i + 1}</span>${esc(w)}</button>`).join("")}</div>
+      <div class="ask" id="ask"></div>`;
+  } else {
+    html += `<div class="grid6">${task.cells.map((c, i) => `<button class="cell" data-i="${i}"><span class="key">${i + 1}</span>${esc(c.w)}</button>`).join("")}</div>
+      <button class="next" id="check"><span class="key">0</span>Fertig – prüfen</button>`;
+    $("hint").textContent = "1–6 malt an oder radiert weg · 0 oder OK prüft";
+  }
+  html += `<div class="feedback" id="fb"></div>`;
+  stage.innerHTML = html;
+  if (t === "find") askFind();
+}
+
+function askFind() {
+  const n = task.item.words.length;
+  if (task.phase === "verb") {
+    $("ask").innerHTML = `<span class="step red">Schritt 1</span> Welches Wort ist das <b class="red">Verb</b>?`;
+    $("hint").textContent = `1–${n} wählt das Verb`;
+  } else {
+    $("ask").innerHTML = `<span class="step blue">Schritt 2</span> Wo ist das <b class="blue">Signalwort</b>?`;
+    $("hint").textContent = `1–${n} wählt das Signalwort`;
+  }
+}
+
+function pickWord(i) {
+  if (screen !== "task" || answered || task.type !== "find" || i < 0 || i >= task.item.words.length) return;
+  const it = task.item, els = stage.querySelectorAll(".word");
+  if (task.phase === "verb") {
+    task.okVerb = i === it.verb;
+    if (!task.okVerb) els[i].classList.add("nope");
+    els[it.verb].classList.remove("nope"); els[it.verb].classList.add("verb");
+    task.phase = "sig";
+    askFind();
+  } else {
+    task.okSig = i === it.sig;
+    if (!task.okSig) els[i].classList.add("nope");
+    els[it.sig].classList.remove("nope"); els[it.sig].classList.add("sig");
+    els[it.verb].classList.remove("nope");
+    answered = true;
+    const ok = task.okVerb && task.okSig;
+    results.push(ok);
+    if (!ok && !retry.find.includes(it)) retry.find.push(it);
+    for (const el of els) el.disabled = true;
+    $("ask").innerHTML = "";
+    const tense = it.t === "h" ? "Präsens (heute)" : "Präteritum (gestern)";
+    const parts = [];
+    if (!task.okVerb) parts.push("Das Verb ist rot unterstrichen.");
+    if (!task.okSig) parts.push("Das Signalwort ist blau eingekreist.");
+    finish(ok, `${parts.join(" ")}${parts.length ? "<br>" : ""}<b class="red">${esc(it.words[it.verb])}</b> + <b class="blue">${esc(it.words[it.sig])}</b> → ${tense}`, ok ? 2200 : 0);
+  }
+}
+
+function sentenceHTML(s, t) {
+  return esc(s).replace(/\*(.+?)\*/, (_, v) => `<mark class="${t === "g" ? "pt" : "pr"}">${v}</mark>`);
+}
+
+function answer(a) {
+  if (screen !== "task" || answered) return;
+  const t = task.type;
+  if (t === "mal") return;
+  answered = true;
+  const want = t === "grund" ? task.item.a : task.item.t;
+  const ok = a === want;
+  results.push(ok);
+  if (!ok && retry[t] && !retry[t].includes(task.item)) retry[t].push(task.item);
+  for (const b of stage.querySelectorAll(".choice")) {
+    if (b.dataset.a === want) b.classList.add("right");
+    else if (b.dataset.a === a) b.classList.add("wrong");
+  }
+  let why = "";
+  if (t === "sig") why = `„${esc(task.item.w)}“ zeigt: ${want === "h" ? "heute → Präsens" : "gestern → Präteritum"}`;
+  if (t === "satz") {
+    $("sent").innerHTML = sentenceHTML(task.item.s, task.item.t);
+    const v = task.item.s.match(/\*(.+?)\*/)[1];
+    why = want === "h" ? `<b>${esc(v)}</b> ist Präsens. Gestern: <b>${esc(task.item.alt)}</b>` : `<b>${esc(v)}</b> ist Präteritum. Heute: <b>${esc(task.item.alt)}</b>`;
+  }
+  if (t === "grund") why = `${esc(task.item.q)} → <b>${esc(task.item.a)}</b>`;
+  finish(ok, why, ok ? (t === "satz" ? 2200 : 1400) : 0);
+}
+
+function toggle(i) {
+  if (screen !== "task" || answered || task.type !== "mal" || i >= task.cells.length) return;
+  task.sel.has(i) ? task.sel.delete(i) : task.sel.add(i);
+  stage.querySelectorAll(".cell")[i].classList.toggle("sel", task.sel.has(i));
+}
+
+function checkMal() {
+  if (answered) return;
+  answered = true;
+  let right = 0, wrong = 0, missed = 0;
+  task.cells.forEach((c, i) => {
+    const el = stage.querySelectorAll(".cell")[i], s = task.sel.has(i);
+    el.disabled = true;
+    if (c.past && s) { right++; el.classList.add("ok"); el.insertAdjacentHTML("beforeend", '<span class="mark">✓</span>'); }
+    else if (c.past) { missed++; el.classList.add("miss"); el.insertAdjacentHTML("beforeend", '<span class="mark">!</span>'); }
+    else if (s) { wrong++; el.classList.add("bad"); el.insertAdjacentHTML("beforeend", '<span class="mark">✗</span>'); }
+  });
+  const ok = !wrong && !missed;
+  results.push(ok);
+  $("check").remove();
+  const parts = [];
+  if (missed) parts.push(`${missed} vergessen (gestrichelt)`);
+  if (wrong) parts.push(`${wrong} ist kein Präteritum (durchgestrichen)`);
+  finish(ok, ok ? `Alle ${right} Präteritum-Verben gefunden!` : parts.join(" · "), 0);
+}
+
+function finish(ok, why, auto) {
+  drawProgress();
+  const fb = $("fb");
+  fb.className = "feedback " + (ok ? "good" : "bad");
+  fb.innerHTML = `${ok ? "Richtig! 🎉" : "Nicht ganz."}<span class="why">${why}</span>`;
+  const last = idx === tasks.length - 1;
+  fb.insertAdjacentHTML("afterend", `<button class="next" id="next"><span class="key">0</span>${last ? "Ergebnis" : "Weiter"}</button>`);
+  $("next").focus();
+  $("hint").textContent = "0 oder OK = weiter";
+  if (auto) timer = setTimeout(next, auto);
+}
+
+function next() {
+  clearTimeout(timer);
+  if (screen !== "task" || !answered) return;
+  idx++;
+  if (idx < tasks.length) showTask(); else showEnd();
+}
+
+function showEnd() {
+  screen = "end"; drawProgress();
+  const n = results.filter(Boolean).length;
+  const best = save.best[mode];
+  const isBest = best == null || n > best;
+  if (isBest) { save.best[mode] = n; store(); }
+  const stars = n >= 9 ? 3 : n >= 7 ? 2 : n >= 5 ? 1 : 0;
+  const msg = n === ROUND ? "Perfekt! Du bist ein Zeitreise-Profi!" : n >= 7 ? "Super gemacht!" : n >= 5 ? "Gut! Übung macht den Meister." : "Weiter üben – das schaffst du!";
+  stage.innerHTML = `<div class="stars">${"⭐".repeat(stars)}${"☆".repeat(3 - stars)}</div>
+    <div class="big">${n} von ${ROUND}</div>
+    <p class="intro">${msg}${isBest && best != null ? " Neuer Rekord!" : ""}</p>
+    <div class="choices">
+      <button class="choice" id="again"><span class="key">1</span>Nochmal</button>
+      <button class="choice" id="menu"><span class="key">0</span>Andere Übung</button>
+    </div>`;
+  $("again").focus();
+  $("hint").textContent = "1 = nochmal · 0 = andere Übung";
+}
+
+// ---------- Eingaben ----------
+stage.addEventListener("click", (e) => {
+  const b = e.target.closest("button");
+  if (!b) return;
+  if (b.dataset.mode) return start(b.dataset.mode);
+  if (b.id === "next") return next();
+  if (b.id === "check") return checkMal();
+  if (b.id === "again") return start(mode);
+  if (b.id === "menu") return showMenu();
+  if (b.dataset.w != null) { pickWord(+b.dataset.w); if (e.detail) b.blur(); return; }
+  if (b.dataset.i != null) { toggle(+b.dataset.i); if (e.detail) b.blur(); return; }
+  if (b.dataset.a != null) answer(b.dataset.a);
+});
+
+addEventListener("keydown", (e) => {
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  const k = e.key;
+  const onButton = document.activeElement && document.activeElement.tagName === "BUTTON";
+  if (k === "Enter" || k === " ") {
+    if (onButton) return; // der Knopf selbst reagiert
+    e.preventDefault();
+    if (screen === "task") { if (answered) next(); else if (task.type === "mal") checkMal(); }
+    return;
+  }
+  if (!/^[0-9]$/.test(k)) return;
+  const d = +k;
+  e.preventDefault();
+  if (screen === "menu") {
+    if (d >= 1 && d <= ORDER.length) start(ORDER[d - 1]); else if (d === ORDER.length + 1) start("mix");
+  } else if (screen === "end") {
+    if (d === 1) start(mode); else if (d === 0) showMenu();
+  } else if (screen === "task") {
+    if (d === 0) { if (answered) next(); else if (task.type === "mal") checkMal(); return; }
+    if (answered) return;
+    const t = task.type;
+    if (t === "mal") return toggle(d - 1);
+    if (t === "find") return pickWord(d - 1);
+    if (t === "grund") { if (d <= 4) answer(task.opts[d - 1]); return; }
+    if (d === 1) answer("h"); else if (d === 2) answer("g");
+  }
+});
+
+showMenu();
+</script>
+</body>
+</html>

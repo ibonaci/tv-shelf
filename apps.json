@@ -25,6 +25,14 @@
       "emoji": "👾",
       "color": "#ffb224",
       "added": "2026-12-20"
+    },
+    {
+      "id": "zeitreise",
+      "title": "Zeitreise",
+      "description": "Präsens oder Präteritum? Signalwörter, Verben anmalen, Grundform, Verb und Signalwort. Number keys answer, 0 goes on.",
+      "emoji": "⏰",
+      "color": "#4da3ff",
+      "added": "2026-12-20"
     }
   ]
 }
