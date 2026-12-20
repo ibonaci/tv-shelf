@@ -22,6 +22,8 @@ canvas{display:block;width:100%;height:100%;object-fit:contain;image-rendering:p
 #cross{position:absolute;left:50%;top:50%;width:14px;height:14px;margin:-7px 0 0 -7px;pointer-events:none}
 #cross::before,#cross::after{content:"";position:absolute;background:rgba(255,255,255,.8)}
 #cross::before{left:6px;top:0;width:2px;height:14px}#cross::after{top:6px;left:0;height:2px;width:14px}
+#aimHint{position:absolute;left:50%;top:62%;transform:translateX(-50%);background:rgba(0,0,0,.7);padding:.4em .8em;border-radius:8px;font-size:clamp(12px,1.8vw,24px);pointer-events:none;white-space:nowrap}
+#aimHint[hidden]{display:none}
 #hurt{position:absolute;top:0;left:0;right:0;bottom:0;background:radial-gradient(ellipse at center,rgba(229,72,77,0) 40%,rgba(229,72,77,.85));opacity:0;pointer-events:none}
 #msg{position:absolute;top:0;left:0;right:0;bottom:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;background:rgba(8,5,10,.78);padding:4%}
 #msg[hidden]{display:none}
@@ -49,6 +51,7 @@ canvas{display:block;width:100%;height:100%;object-fit:contain;image-rendering:p
   <canvas id="c" width="320" height="180"></canvas>
   <div id="hurt"></div>
   <div id="cross"></div>
+  <div id="aimHint" hidden>Point left or right of the centre to turn</div>
   <div class="hud top"><span id="lvl">Level 1</span><span><span id="compass">➤</span> <span id="left">0</span> left</span></div>
   <div class="hud bot"><div>Health <span id="hpN">100</span><div class="bar"><i id="hp" style="width:100%"></i></div></div><span id="kills">0 kills</span></div>
   <div id="touch">
@@ -270,11 +273,16 @@ $("msg").addEventListener("click", () => { audio(); proceed(); });
 // Computer: a click locks the mouse to the game; moving it turns, the button fires (hold for auto-fire).
 // No pointer lock (e.g. LG Magic Remote): point left or right of the centre to steer; click fires.
 const SENS = .0028;
-let locked = false, steering = !cv.requestPointerLock, steer = 0;
+let locked = false, steering = false, steer = 0;
+if (!cv.requestPointerLock) steering = true;
 cv.addEventListener("pointerdown", (e) => {
   audio();
   if (G.mode !== "play") return;
-  if (e.pointerType === "mouse" && !locked && !steering) { try { const r = cv.requestPointerLock(); if (r && r.catch) r.catch(() => { steering = true; }); } catch (err) { steering = true; } }
+  if (e.pointerType === "mouse" && !locked && !steering) {
+    try { const r = cv.requestPointerLock(); if (r && r.catch) r.catch(useSteering); } catch (err) { useSteering(); }
+    // some browsers (TVs among them) accept the request but never lock: fall back to steering
+    setTimeout(() => { if (!locked) useSteering(); }, 400);
+  }
   if (G.fireCd <= 0) fire();
   held.fire = Infinity;
 });
@@ -284,7 +292,12 @@ document.addEventListener("pointerlockchange", () => {
   if (locked) keyupWorks = true; // a locked mouse means a computer, whose keyboard reports key releases
   if (was && !locked && G.mode === "play") pause(); // Esc released the mouse
 });
-document.addEventListener("pointerlockerror", () => { steering = true; });
+document.addEventListener("pointerlockerror", useSteering);
+function useSteering() {
+  if (steering || locked) return;
+  steering = true;
+  const h = $("aimHint"); h.hidden = false; setTimeout(() => { h.hidden = true; }, 4000);
+}
 document.addEventListener("mousemove", (e) => { if (locked && G.mode === "play") P.a += (e.movementX || 0) * SENS; });
 cv.addEventListener("pointermove", (e) => {
   if (locked || !steering || e.pointerType === "touch") { steer = 0; return; }
