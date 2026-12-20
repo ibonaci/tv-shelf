@@ -11,9 +11,24 @@ const DIRS = {
   ArrowDown: [0, 1], Down: [0, 1], 40: [0, 1],
 };
 
-// The shelf asks for a zoom so laptop-sized pages read well from the sofa.
-const zoom = Number(new URLSearchParams(location.search).get("tvzoom"));
-if (zoom > 0 && zoom <= 4) document.documentElement.style.zoom = String(zoom);
+// Zoom and the "tv" class are set by a small inline script the build puts at the top of <head>.
+
+// Some remotes report number keys only by keyCode (48-57, keypad 96-105), with e.key
+// "Unidentified". Re-send them with a proper digit key so pages that read e.key work.
+window.addEventListener(
+  "keydown",
+  (e) => {
+    const c = e.keyCode;
+    const d = c >= 48 && c <= 57 ? c - 48 : c >= 96 && c <= 105 ? c - 96 : -1;
+    if (d < 0 || /^[0-9]$/.test(e.key)) return;
+    e.stopImmediatePropagation();
+    e.preventDefault();
+    (e.target || document.body).dispatchEvent(
+      new KeyboardEvent("keydown", { key: String(d), code: "Digit" + d, bubbles: true, cancelable: true }),
+    );
+  },
+  true,
+);
 
 const style = document.createElement("style");
 style.textContent =

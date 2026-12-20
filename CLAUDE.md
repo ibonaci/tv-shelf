@@ -32,3 +32,16 @@ Before deploying, tell the user if the artifact depends on these. Deploy only if
 
 Never edit the app's page to "improve" it unless asked. Keep it as the artifact is, and let the build and `tv-nav.js` handle
 TV adaptation.
+
+## TV-only changes (`apps/<id>/tv.css`)
+
+When the user wants an app to look or behave differently on the TV (full screen, bigger, number-key hints), put that in
+`apps/<id>/tv.css`, never in `index.html`. That way a later re-deploy from the artifact keeps the TV layer, and the
+phone view (QR code) stays as the artifact is. Rules:
+
+- Scope every rule under `html.tv`. The shelf opens apps with `?tv=1`, and an inline script the build adds sets that class.
+- Use `var(--tv-vh)` instead of `100vh` for full-screen heights. Pages are zoomed on the TV, and `vh` ignores the zoom.
+- Design for a 1280×720 page: that's what a 1920×1080 TV shows at the default zoom.
+- On re-deploy, check that the selectors in `tv.css` still match the new page.
+- Remote number keys arrive as normal `keydown` events with `e.key` "0"–"9". `tv-nav.js` fixes remotes that only send
+  `keyCode`.

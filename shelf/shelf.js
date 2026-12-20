@@ -78,7 +78,8 @@ function openApp(i) {
   open = a;
   // Pages are designed for a laptop; on a 1920-wide TV show them as if 1280 wide.
   const zoom = a.zoom || Math.max(1, Math.round((window.innerWidth / 1280) * 100) / 100);
-  $("frame").src = appUrl(a) + (zoom !== 1 ? "?tvzoom=" + zoom : "");
+  // tv=1 switches on the app's TV-only styles (apps/<id>/tv.css), never seen on a phone.
+  $("frame").src = appUrl(a) + "?tv=1" + (zoom !== 1 ? "&tvzoom=" + zoom : "");
   $("player").hidden = false;
   const hint = $("exitHint");
   hint.classList.remove("gone");
@@ -98,6 +99,20 @@ function focusFrame() {
   } catch (e) {}
 }
 
+// If the shelf still has focus while an app is open (e.g. the frame lost it), hand the
+// key to the app so remote number keys and OK always reach it.
+function forwardToApp(e) {
+  const f = $("frame");
+  try {
+    const doc = f.contentDocument;
+    if (!doc) return;
+    f.contentWindow.focus();
+    const ev = new KeyboardEvent("keydown", { key: e.key, code: e.code, bubbles: true, cancelable: true });
+    (doc.activeElement || doc.body).dispatchEvent(ev);
+    e.preventDefault();
+  } catch (err) {}
+}
+
 function closeApp() {
   if (!open) return;
   open = null;
@@ -112,6 +127,7 @@ window.addEventListener("popstate", () => closeApp());
 document.addEventListener("keydown", (e) => {
   if (open) {
     if (e.key === "Escape") history.back();
+    else forwardToApp(e);
     return;
   }
   const k = e.key || "";

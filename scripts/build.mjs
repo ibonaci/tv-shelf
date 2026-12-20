@@ -42,8 +42,12 @@ await writeFile(join(dist, "apps.json"), JSON.stringify({ built: new Date().toIS
 await writeFile(join(dist, ".nojekyll"), "");
 
 const NAV = '<script src="../../tv-nav.js" defer></script>';
+// Runs before the page paints: in the shelf (?tv=1) mark <html class="tv"> and apply the zoom.
+const TV_HEAD =
+  '<script>(function(){var q=location.search;if(!/[?&]tv=1(&|$)/.test(q))return;var h=document.documentElement;h.className+=" tv";var m=/[?&]tvzoom=([0-9.]+)/.exec(q),z=m?+m[1]:0;if(z>0&&z<=4)h.style.zoom=z;else z=1;h.style.setProperty("--tv-vh",innerHeight/z+"px")})()</script>';
+// --tv-vh is the screen height in the page's own (zoomed) pixels: use it in tv.css instead of 100vh.
 
-async function lowerHtml(html, id) {
+async function lowerHtml(html, id, tvCss) {
   let out = "";
   let last = 0;
   const re = /<(style|script)\b([^>]*)>([\s\S]*?)<\/\1>/gi;
@@ -70,7 +74,10 @@ async function lowerHtml(html, id) {
     }
   }
   out += html.slice(last);
-  if (!out.includes(NAV)) out = /<\/head>/i.test(out) ? out.replace(/<\/head>/i, `${NAV}\n</head>`) : NAV + out;
+  let tail = NAV;
+  if (tvCss) tail = `<link rel="stylesheet" href="${tvCss}">\n${NAV}`;
+  out = /<head[^>]*>/i.test(out) ? out.replace(/<head[^>]*>/i, (h) => `${h}\n${TV_HEAD}`) : TV_HEAD + out;
+  out = /<\/head>/i.test(out) ? out.replace(/<\/head>/i, `${tail}\n</head>`) : out + tail;
   return out;
 }
 
@@ -78,10 +85,16 @@ for (const a of manifest.apps) {
   const src = join(root, "apps", a.id);
   const dst = join(dist, "apps", a.id);
   await cp(src, dst, { recursive: true });
+  if (existsSync(join(dst, "tv.css"))) {
+    const r = await transform(lowerLightDark(await readFile(join(dst, "tv.css"), "utf8")), { loader: "css", target: TARGET });
+    await writeFile(join(dst, "tv.css"), r.code);
+  }
   for (const f of await readdir(dst, { recursive: true })) {
     if (!f.endsWith(".html")) continue;
     const p = join(dst, f);
-    await writeFile(p, await lowerHtml(await readFile(p, "utf8"), a.id));
+    // apps/<id>/tv.css (optional) holds TV-only styles, scoped under html.tv
+    const tvCss = f === "index.html" && existsSync(join(dst, "tv.css")) ? "tv.css" : null;
+    await writeFile(p, await lowerHtml(await readFile(p, "utf8"), a.id, tvCss));
   }
 }
 

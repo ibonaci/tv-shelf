@@ -35,6 +35,9 @@ LG TVs run older Chromium engines: 2020 models use Chromium 68 and newer ones go
 - moves focus between buttons with the remote's arrow keys and highlights the focused one;
 - enlarges laptop-sized pages so they're readable from the sofa (`"zoom": 1.2` in `apps.json` overrides it for one app).
 
+An app can also have TV-only styles in `apps/<id>/tv.css`, scoped under `html.tv`. They apply only inside the shelf, not
+when you open the app on a phone. The Präteritum quiz uses one to fill the screen and show 1–4 badges on the answers.
+
 The Magic Remote pointer works as a mouse, and number keys work as keys. On the remote, **Back** closes an app and returns to the shelf.
 
 ## Set up once
