@@ -229,7 +229,9 @@ function loadLevel(n) {
 }
 
 // ---------- input: hold-to-move, works with remotes that do or don't send key-up ----------
-const held = {}; let keyupWorks = false;
+const held = {}, since = {}; let keyupWorks = false;
+// speeds (per second) and the ramp: a held key starts slow, so short taps make small, precise moves
+const TURN = 1.4, WALK = 2.0, RAMP = 400, TAP = 200;
 const KEYS = {
   "2": "fw", ArrowUp: "fw", w: "fw", W: "fw",
   "8": "bk", ArrowDown: "bk", s: "bk", S: "bk",
@@ -242,6 +244,7 @@ const KEYS = {
 };
 function act(e) { let k = e.key; if ((!k || k === "Unidentified") && e.keyCode >= 48 && e.keyCode <= 57) k = String(e.keyCode - 48); if ((!k || k === "Unidentified") && e.keyCode >= 96 && e.keyCode <= 105) k = String(e.keyCode - 96); if (e.keyCode === 13) k = "Enter"; return KEYS[k]; }
 const isOn = (a) => held[a] > performance.now();
+const amt = (a) => (isOn(a) ? Math.min(1, .35 + (performance.now() - (since[a] || 0)) / RAMP) : 0);
 
 addEventListener("keydown", (e) => {
   const a = act(e); if (!a) return;
@@ -249,7 +252,9 @@ addEventListener("keydown", (e) => {
   if (G.mode !== "play") { if (a === "fire" || (a === "pause" && G.mode === "pause")) proceed(); return; }
   if (a === "pause") { pause(); return; }
   if (a === "fire" && G.fireCd <= 0) fire();
-  held[a] = performance.now() + (keyupWorks ? 4000 : a === "fire" ? 250 : 320);
+  const now = performance.now();
+  if (!isOn(a)) since[a] = now;
+  held[a] = now + (keyupWorks ? 4000 : TAP);
 });
 // Some remotes send down/up pairs while a key is held: a short grace keeps movement smooth.
 addEventListener("keyup", (e) => { const a = act(e); if (!a) return; keyupWorks = true; held[a] = Math.min(held[a] || 0, performance.now() + 120); });
@@ -257,7 +262,7 @@ addEventListener("blur", () => { for (const k in held) held[k] = 0; });
 document.addEventListener("visibilitychange", () => { if (document.hidden && G.mode === "play") pause(); });
 for (const b of document.querySelectorAll("#touch [data-a]")) {
   const a = b.dataset.a;
-  b.addEventListener("pointerdown", (e) => { e.preventDefault(); audio(); if (G.mode !== "play") { proceed(); return; } held[a] = Infinity; });
+  b.addEventListener("pointerdown", (e) => { e.preventDefault(); audio(); if (G.mode !== "play") { proceed(); return; } since[a] = performance.now(); held[a] = Infinity; });
   for (const t of ["pointerup", "pointerleave", "pointercancel"]) b.addEventListener(t, () => { held[a] = 0; });
 }
 $("msg").addEventListener("click", () => { audio(); proceed(); });
@@ -297,9 +302,9 @@ function damage(n) { G.hp -= n; G.hurtT = .35; SFX.hurt(); if (G.hp <= 0) { G.hp
 
 function update(dt) {
   G.time += dt;
-  const mv = (isOn("fw") ? 1 : 0) - (isOn("bk") ? 1 : 0), st = (isOn("sr") ? 1 : 0) - (isOn("sl") ? 1 : 0), tn = (isOn("tr") ? 1 : 0) - (isOn("tl") ? 1 : 0);
-  P.a += tn * 2.3 * dt;
-  const dx = Math.cos(P.a), dy = Math.sin(P.a), sp = 2.8 * dt;
+  const mv = amt("fw") - amt("bk"), st = amt("sr") - amt("sl"), tn = amt("tr") - amt("tl");
+  P.a += tn * TURN * dt;
+  const dx = Math.cos(P.a), dy = Math.sin(P.a), sp = WALK * dt;
   if (mv || st) { move(P, (dx * mv - dy * st) * sp, (dy * mv + dx * st) * sp, .22); G.bob += dt * 9; }
   G.fireCd -= dt; G.flash -= dt; G.recoil = Math.max(0, G.recoil - dt * 8); G.hurtT -= dt;
   if (isOn("fire") && G.fireCd <= 0) fire();
