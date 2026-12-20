@@ -49,7 +49,7 @@ const NAV = '<script src="../../tv-nav.js" defer></script>';
 const TV_HEAD =
   '<script>(function(){var q=location.search;if(!/[?&]tv=1(&|$)/.test(q))return;var h=document.documentElement;h.className+=" tv";var m=/[?&]tvzoom=([0-9.]+)/.exec(q),f=m?+m[1]:0;function fit(){var W=innerWidth,H=innerHeight;if(!W||!H)return;var z=f>0&&f<=4?f:Math.min(W/1280,H/720);h.style.zoom=z;h.style.setProperty("--tv-vh",H/z+"px")}fit();addEventListener("resize",fit)})()</script>';
 
-async function lowerHtml(html, id, tvCss) {
+async function lowerHtml(html, id, tvCss, tvJs) {
   let out = "";
   let last = 0;
   const re = /<(style|script)\b([^>]*)>([\s\S]*?)<\/\1>/gi;
@@ -77,7 +77,8 @@ async function lowerHtml(html, id, tvCss) {
   }
   out += html.slice(last);
   let tail = NAV;
-  if (tvCss) tail = `<link rel="stylesheet" href="${tvCss}">\n${NAV}`;
+  if (tvCss) tail = `<link rel="stylesheet" href="${tvCss}">\n${tail}`;
+  if (tvJs) tail += `\n<script src="${tvJs}" defer></script>`;
   out = /<head[^>]*>/i.test(out) ? out.replace(/<head[^>]*>/i, (h) => `${h}\n${TV_HEAD}`) : TV_HEAD + out;
   out = /<\/head>/i.test(out) ? out.replace(/<\/head>/i, `${tail}\n</head>`) : out + tail;
   return out;
@@ -91,12 +92,18 @@ for (const a of manifest.apps) {
     const r = await transform(lowerLightDark(await readFile(join(dst, "tv.css"), "utf8")), { loader: "css", target: TARGET });
     await writeFile(join(dst, "tv.css"), r.code);
   }
+  if (existsSync(join(dst, "tv.js"))) {
+    const r = await transform(await readFile(join(dst, "tv.js"), "utf8"), { loader: "js", target: TARGET });
+    await writeFile(join(dst, "tv.js"), r.code);
+  }
   for (const f of await readdir(dst, { recursive: true })) {
     if (!f.endsWith(".html")) continue;
     const p = join(dst, f);
     // apps/<id>/tv.css (optional) holds TV-only styles, scoped under html.tv
     const tvCss = f === "index.html" && existsSync(join(dst, "tv.css")) ? "tv.css" : null;
-    await writeFile(p, await lowerHtml(await readFile(p, "utf8"), a.id, tvCss));
+    // apps/<id>/tv.js (optional) holds TV-only behaviour; it must check html.tv itself
+    const tvJs = f === "index.html" && existsSync(join(dst, "tv.js")) ? "tv.js" : null;
+    await writeFile(p, await lowerHtml(await readFile(p, "utf8"), a.id, tvCss, tvJs));
   }
 }
 

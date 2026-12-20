@@ -44,6 +44,7 @@ html.tv .opts button.dim::before,html.tv .opts button.wrong::before{background:v
 html.tv .opts button.right::before{background:var(--ok)}
 html.tv .opts small{display:none}
 html.tv .fb{font-size:24px;min-height:64px;margin-top:14px}
-html.tv .fb::after{content:"OK = weiter";margin-left:auto;font-size:16px;color:var(--soft)}
+html.tv .fb::after{content:"0 oder OK = weiter";margin-left:auto;font-size:16px;color:var(--soft)}
 html.tv .fb:empty::after{content:"Taste 1–4 auf der Fernbedienung";margin-left:0}
-html.tv #next{margin-left:0}
+html.tv #next{margin-left:0;display:inline-flex;align-items:center}
+html.tv #next::before{content:"0";width:30px;height:30px;margin-right:10px;border-radius:50%;background:#fff;color:var(--blue);font-size:18px;line-height:30px;text-align:center}
