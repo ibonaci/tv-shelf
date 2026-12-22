@@ -33,6 +33,15 @@
       "emoji": "⏰",
       "color": "#4da3ff",
       "added": "2026-12-20"
+    },
+    {
+      "id": "lesedetektiv",
+      "title": "Lesedetektiv",
+      "description": "Read a short story, answer in full sentences, retell it. Scan the code to check answers (typed or photographed) with Claude.",
+      "emoji": "🔎",
+      "color": "#7fc8a9",
+      "source": "https://claude.ai/artifact/DJeU1Mq4V85EQb6TckC6Hw",
+      "added": "2026-12-22"
     }
   ]
 }
